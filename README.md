@@ -13,7 +13,7 @@ This repository is `daemonarium/kernel-shield-cpp`. The artifact is
 The kernel contract is small on purpose: spawn, bind, monitor, mana,
 save, and copying bytes on one request socket. That contract is the
 RPC in
-[rpc-cpp `examples/structures/kernel.hpp`](https://github.com/daemonarium/rpc-cpp/blob/v0.1.0/src/examples/structures/kernel.hpp).
+[contracts `include/waos/kernel.hpp`](https://github.com/daemonarium/contracts/blob/v0.1.0/include/waos/kernel.hpp).
 
 Multiplexing every other process onto that one socket, the process
 registry, child initialization, isolated spawn, and `request()` live

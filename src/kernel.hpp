@@ -1,3 +1,3 @@
 #pragma once
 
-#include <examples/structures/kernel.hpp>
+#include <waos/kernel.hpp>

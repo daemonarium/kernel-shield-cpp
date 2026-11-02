@@ -1,9 +1,10 @@
 # Architecture
 
-The kernel RPC this module calls is the header in
-[rpc-cpp](https://github.com/daemonarium/rpc-cpp)
-`src/examples/structures/kernel.hpp`. Guests do not call that header.
-They call the shield API in `src/kernel_shield_api.hpp`. USER and
+The kernel RPC this module calls is
+[contracts `include/waos/kernel.hpp`](https://github.com/daemonarium/contracts/blob/v0.1.0/include/waos/kernel.hpp).
+Guests do not call that header. They call
+[contracts `include/waos/kernel_shield.hpp`](https://github.com/daemonarium/contracts/blob/v0.1.0/include/waos/kernel_shield.hpp).
+`src/kernel_shield_api.hpp` keeps the request context and the API object. USER and
 KERNEL_API sockets use flat message framing (`flat_socket_rpc_*`).
 Monitor traffic is flat as well. This module does not use compressed
 module RPC.
