@@ -3,6 +3,7 @@
 #include <vector>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <serialization/annotations.hpp>
 #include <serialization/promise.hpp>
 #include "kernel.hpp"
@@ -75,6 +76,11 @@ namespace waos {
       /// Additional API:
 
       static std::shared_ptr<serialization::promise<binary>> request(process_id process_id, binary request);
+
+      // Host-side native process. Appended so existing shield method ids stay put.
+      static std::shared_ptr<serialization::promise<process_id>> spawn_native(
+          std::string service_type, std::string data_dir,
+          std::uint32_t socket_count, std::uint32_t mana_limit);
   };
 
   extern kernel_shield kernel_shield_api;

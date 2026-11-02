@@ -365,6 +365,25 @@ export async function setupTestEnvironment(): Promise<TestContext> {
     }
   }
 
+  const spawnNativeType = (kernelTypes as Record<string, { implementation?: unknown } | undefined>)['kernel_spawn_native']
+  if (spawnNativeType) {
+    spawnNativeType.implementation = async (
+      service_type: string,
+      data_dir: string,
+      socket_count: number,
+      mana_limit: number
+    ): Promise<number> => {
+      const call: MockKernelCall = {
+        method: 'kernel.spawn_native',
+        args: [service_type, data_dir, socket_count, mana_limit],
+      }
+      kernelCalls.push(call)
+      const processId = await kernel.spawnNative(service_type, data_dir, socket_count, mana_limit)
+      call.result = processId
+      return processId
+    }
+  }
+
   kernelTypes['kernel_get_rpc_description'].implementation = async (
     process: number,
     socket: number

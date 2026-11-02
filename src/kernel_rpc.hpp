@@ -1,6 +1,7 @@
 #include <serialization/socket_rpc_client.hpp>
 #include <serialization/promise.hpp>
 #include <memory>
+#include <string>
 #include <vector>
 #include <cstdint>
 #include "kernel.hpp"
@@ -67,6 +68,13 @@ namespace waos {
 
       std::shared_ptr<serialization::promise<std::vector<std::uint8_t>>> get_rpc_description(std::uint32_t id, std::uint32_t socket) {
         return rpc_client_->template call<std::vector<std::uint8_t>>(11, id, socket);
+      }
+
+      std::shared_ptr<serialization::promise<std::uint32_t>> spawn_native(
+          std::string service_type, std::string data_dir,
+          std::uint32_t socket_count, std::uint32_t mana_limit) {
+        return rpc_client_->template call<std::uint32_t>(
+            12, service_type, data_dir, socket_count, mana_limit);
       }
 
     private:

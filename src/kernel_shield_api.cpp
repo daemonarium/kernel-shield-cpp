@@ -292,6 +292,21 @@ namespace waos {
     return process->request(request);
   }
 
+  std::shared_ptr<serialization::promise<kernel_shield::process_id>> kernel_shield::spawn_native(
+      std::string service_type, std::string data_dir,
+      std::uint32_t socket_count, std::uint32_t mana_limit) {
+    kernel::process_id spawned_by = kernel_shield_request_context.process_id;
+    auto process_id = co_await kernel_client::kernel_rpc->spawn_native(
+        std::move(service_type), std::move(data_dir), socket_count, mana_limit);
+    if(process_id >= processes.size()) {
+      processes.resize(process_id + 1);
+    }
+    auto proc = std::make_shared<process>(process_id, spawned_by, false);
+    processes[process_id] = proc;
+    co_await proc->initialize();
+    co_return process_id;
+  }
+
 
   kernel_shield kernel_shield_api;
 }

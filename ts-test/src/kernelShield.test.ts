@@ -423,4 +423,43 @@ describe('Kernel Shield', () => {
       expect(readableBytes).to.be.at.least(0)
     })
   })
+
+  describe('spawn_native', () => {
+    it('spawns a key_store process when shield and the host expose it', async function () {
+      this.timeout(20000)
+      const spawnNative = context.rpcRegistry.getMethods()
+        .find((m) => m.memberName === 'kernel_shield.spawn_native')
+      if (!spawnNative) {
+        this.skip()
+        return
+      }
+      let nativeHost: { listServices: () => string[], default?: unknown }
+      try {
+        const loaded = await import('@daemonarium/native-host')
+        nativeHost = loaded.default as { listServices: () => string[] }
+      } catch {
+        this.skip()
+        return
+      }
+      if (!nativeHost.listServices().includes('key_store')) {
+        this.skip()
+        return
+      }
+      context.kernel.setNativeAddon(nativeHost as never)
+      const { mkdtempSync, rmSync } = await import('node:fs')
+      const { tmpdir } = await import('node:os')
+      const { join } = await import('node:path')
+      const dir = mkdtempSync(join(tmpdir(), 'spawn-native-'))
+      try {
+        const pid = await context.rpcClient.call(
+          spawnNative.methodId, 'key_store', dir, 4, 1_000_000
+        ) as number
+        expect(pid).to.be.a('number')
+        const calls = context.kernelCalls.filter((call) => call.method === 'kernel.spawn_native')
+        expect(calls.length).to.be.greaterThan(0)
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    })
+  })
 })
