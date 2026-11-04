@@ -307,6 +307,35 @@ namespace waos {
     co_return process_id;
   }
 
+  std::shared_ptr<serialization::promise<std::uint32_t>> kernel_shield::create_buffer(binary backing) {
+    // Same charge as a guest malloc of this many bytes: one mana per byte,
+    // on the caller. measure_mana adds to mana_used and rejects past the limit.
+    const auto bytes = backing.size();
+    if(bytes > static_cast<std::size_t>(UINT32_MAX)) {
+      return serialization::promise<std::uint32_t>::rejected(
+        std::make_exception_ptr(std::runtime_error("buffer too large")));
+    }
+    co_await kernel_client::kernel_rpc->measure_mana(
+        static_cast<std::uint32_t>(kernel_shield_request_context.process_id),
+        static_cast<std::uint32_t>(bytes));
+    auto id = co_await kernel_client::kernel_rpc->create_buffer(std::move(backing));
+    co_return id;
+  }
+
+  std::shared_ptr<serialization::promise<void>> kernel_shield::destroy_buffer(std::uint32_t id) {
+    return kernel_client::kernel_rpc->destroy_buffer(id);
+  }
+
+  std::shared_ptr<serialization::promise<void>> kernel_shield::buffer_add_borrower(
+      std::uint32_t id, std::uint32_t borrower_pid) {
+    return kernel_client::kernel_rpc->buffer_add_borrower(id, borrower_pid);
+  }
+
+  std::shared_ptr<serialization::promise<void>> kernel_shield::buffer_remove_borrower(
+      std::uint32_t id, std::uint32_t borrower_pid) {
+    return kernel_client::kernel_rpc->buffer_remove_borrower(id, borrower_pid);
+  }
+
 
   kernel_shield kernel_shield_api;
 }

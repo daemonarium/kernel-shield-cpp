@@ -34,6 +34,8 @@ namespace waos {
       register_rpc(server, bindEvent, register_type);
       waos::process_unbind_event unbindEvent;
       register_rpc(server, unbindEvent, register_type);
+      waos::process_buffer_event bufferEvent;
+      register_rpc(server, bufferEvent, register_type);
     }
 
     void register_all(serialization::flat_socket_rpc_server* server, bool register_type) {

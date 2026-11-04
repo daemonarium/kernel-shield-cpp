@@ -77,6 +77,25 @@ namespace waos {
             12, service_type, data_dir, socket_count, mana_limit);
       }
 
+      std::shared_ptr<serialization::promise<std::uint32_t>> create_buffer(
+          std::vector<std::uint8_t> backing) {
+        return rpc_client_->template call<std::uint32_t>(13, backing);
+      }
+
+      std::shared_ptr<serialization::promise<void>> destroy_buffer(std::uint32_t id) {
+        return rpc_client_->template call<void>(14, id);
+      }
+
+      std::shared_ptr<serialization::promise<void>> buffer_add_borrower(
+          std::uint32_t id, std::uint32_t borrower_pid) {
+        return rpc_client_->template call<void>(15, id, borrower_pid);
+      }
+
+      std::shared_ptr<serialization::promise<void>> buffer_remove_borrower(
+          std::uint32_t id, std::uint32_t borrower_pid) {
+        return rpc_client_->template call<void>(16, id, borrower_pid);
+      }
+
     private:
       rpc_client_ptr_type rpc_client_;
   };

@@ -83,6 +83,12 @@ only.
 - `measure_mana(process, new_mana)` passes through.
 - `set_mana_limit(process, mana_limit)` passes through. An isolated
   process cannot change its own limit.
+- Shared buffers pass through: `create_buffer`, `destroy_buffer`,
+  `buffer_add_borrower`, `buffer_remove_borrower`. `create_buffer`
+  charges the caller one mana per byte with `measure_mana` before
+  forwarding. `borrow_guard` is the optional RAII helper for that
+  add/remove pair. The shield does not refcount and does not check
+  borrowers on read.
 
 ### Inspection
 

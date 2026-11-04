@@ -96,6 +96,7 @@ extern "C" void start() {
   monitor_channel->register_message_type<waos::process_set_mana_limit_event>();
   monitor_channel->register_message_type<waos::process_bind_event>();
   monitor_channel->register_message_type<waos::process_unbind_event>();
+  monitor_channel->register_message_type<waos::process_buffer_event>();
 
   monitor_channel->on_message<waos::process_killed_event>([](waos::process_killed_event &event) {
     auto process_id = event.process;
@@ -107,6 +108,9 @@ extern "C" void start() {
         waos::processes[process_id] = nullptr;
       }
     }
+  });
+
+  monitor_channel->on_message<waos::process_buffer_event>([](waos::process_buffer_event&) {
   });
 
   monitor_channel->on_message<waos::process_error_event>([](waos::process_error_event &event) {
