@@ -1,3 +1,4 @@
+import { existsSync, statSync } from 'fs'
 import { readFile } from 'fs/promises'
 import { join } from 'path'
 import { fileURLToPath } from 'url'
@@ -46,7 +47,15 @@ export async function setupTestEnvironment(): Promise<TestContext> {
   const kernel = new Kernel()
 
   // Load kernel-shield WASM
-  const wasmPath = join(__dirname, '../../build-web/kernel-shield.wasm')
+  const wasmCandidates = [
+    join(__dirname, '../../build-web/kernel-shield.wasm'),
+    join(__dirname, '../../../../../build-matrix-root-wasm/kernel-shield.wasm'),
+  ].filter((path) => existsSync(path))
+  if (wasmCandidates.length === 0) {
+    throw new Error('kernel-shield.wasm not found')
+  }
+  wasmCandidates.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)
+  const wasmPath = wasmCandidates[0]
   const wasmCode = await readFile(wasmPath)
 
   // Create kernel-shield ModuleProcess (process ID 1)
@@ -65,9 +74,9 @@ export async function setupTestEnvironment(): Promise<TestContext> {
 
   // Socket options
   const socketOptions: SocketOptions = {
-    inputBufferSize: 2024,
-    outputBufferSize: 2024,
-    flushThreshold: 512,
+    inputBufferSize: 65536,
+    outputBufferSize: 65536,
+    flushThreshold: 65536,
     dataEventThreshold: 0,
     drainEventThreshold: 4,
     flags: 0,
@@ -400,6 +409,53 @@ export async function setupTestEnvironment(): Promise<TestContext> {
     } catch (error) {
       call.error = error instanceof Error ? error : new Error(String(error))
       throw error
+    }
+  }
+
+  const createBufferType = (kernelTypes as Record<string, { implementation?: unknown } | undefined>)['kernel_create_buffer']
+  if (createBufferType) {
+    createBufferType.implementation = async (backing: Uint8Array): Promise<number> => {
+      const call: MockKernelCall = {
+        method: 'kernel.create_buffer',
+        args: [backing],
+      }
+      kernelCalls.push(call)
+      const id = kernel.createBuffer(backing)
+      call.result = id
+      return id
+    }
+  }
+  const destroyBufferType = (kernelTypes as Record<string, { implementation?: unknown } | undefined>)['kernel_destroy_buffer']
+  if (destroyBufferType) {
+    destroyBufferType.implementation = async (id: number): Promise<void> => {
+      const call: MockKernelCall = {
+        method: 'kernel.destroy_buffer',
+        args: [id],
+      }
+      kernelCalls.push(call)
+      await kernel.destroyBuffer(id)
+    }
+  }
+  const addBorrowerType = (kernelTypes as Record<string, { implementation?: unknown } | undefined>)['kernel_buffer_add_borrower']
+  if (addBorrowerType) {
+    addBorrowerType.implementation = async (id: number, borrowerPid: number): Promise<void> => {
+      const call: MockKernelCall = {
+        method: 'kernel.buffer_add_borrower',
+        args: [id, borrowerPid],
+      }
+      kernelCalls.push(call)
+      await kernel.addBorrower(id, borrowerPid)
+    }
+  }
+  const removeBorrowerType = (kernelTypes as Record<string, { implementation?: unknown } | undefined>)['kernel_buffer_remove_borrower']
+  if (removeBorrowerType) {
+    removeBorrowerType.implementation = async (id: number, borrowerPid: number): Promise<void> => {
+      const call: MockKernelCall = {
+        method: 'kernel.buffer_remove_borrower',
+        args: [id, borrowerPid],
+      }
+      kernelCalls.push(call)
+      await kernel.removeBorrower(id, borrowerPid)
     }
   }
 

@@ -312,8 +312,7 @@ namespace waos {
     // on the caller. measure_mana adds to mana_used and rejects past the limit.
     const auto bytes = backing.size();
     if(bytes > static_cast<std::size_t>(UINT32_MAX)) {
-      return serialization::promise<std::uint32_t>::rejected(
-        std::make_exception_ptr(std::runtime_error("buffer too large")));
+      throw std::runtime_error("buffer too large");
     }
     co_await kernel_client::kernel_rpc->measure_mana(
         static_cast<std::uint32_t>(kernel_shield_request_context.process_id),

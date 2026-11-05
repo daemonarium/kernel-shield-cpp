@@ -10,11 +10,13 @@ namespace waos {
 
     void start() {      
       struct socket_options socket_options = {
-        .input_buffer_size = 1024,
-        .output_buffer_size = 1024,
-        .flush_threshold = 1024,
-        .data_event_threshold = 1024,
-        .drain_event_threshold = 1024,
+        // Kernel RPCs include create_buffer payloads. A 1024-byte ring wraps
+        // during a busy boot and the framed stream desynchronizes.
+        .input_buffer_size = 65536,
+        .output_buffer_size = 65536,
+        .flush_threshold = 65536,
+        .data_event_threshold = 0,
+        .drain_event_threshold = 4,
         .flags = 0,
       };
       std::uint32_t socket_id = 1;

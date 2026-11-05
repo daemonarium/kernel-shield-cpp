@@ -88,7 +88,9 @@ only.
   charges the caller one mana per byte with `measure_mana` before
   forwarding. `borrow_guard` is the optional RAII helper for that
   add/remove pair. The shield does not refcount and does not check
-  borrowers on read.
+  borrowers on read. observable-db calls `create_buffer` and
+  `destroy_buffer` (method ids 18 and 19) for an index fan-out and does
+  not add borrowers: it owns the buffer until every `index_fn` settles.
 
 ### Inspection
 
