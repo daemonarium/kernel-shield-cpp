@@ -1,5 +1,6 @@
 build/
 build-web/
+build-web-trace/
 CMakeFiles/
 CTestTestfile.cmake
 cmake_install.cmake
