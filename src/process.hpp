@@ -49,11 +49,14 @@ namespace waos {
 
       std::shared_ptr<serialization::promise<binary>> request(binary request);
 
+      void fail_pending(std::exception_ptr eptr);
+
       void read_and_handle_monitor_signal(struct socket_info* socket, size_t signal_len);
 
     private:
       std::unique_ptr<serialization::flat_socket_rpc_server> rpc_server_;
       std::unique_ptr<serialization::flat_socket_rpc_client> rpc_client_;
+      bool finalized_ = false;
   };
 
   extern std::vector<std::shared_ptr<waos::process>> processes;

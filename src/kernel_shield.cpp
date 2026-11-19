@@ -8,6 +8,8 @@
 
 #include <socket/socket.h>
 #include <memory>
+#include <stdexcept>
+#include <string>
 #include "kernel_shield_api.hpp"
 #include "process_event.hpp"
 #include "kernel_client.hpp"
@@ -98,31 +100,30 @@ extern "C" void start() {
   monitor_channel->register_message_type<waos::process_unbind_event>();
   monitor_channel->register_message_type<waos::process_buffer_event>();
 
-  monitor_channel->on_message<waos::process_killed_event>([](waos::process_killed_event &event) {
-    auto process_id = event.process;
-
+  auto drop_child = [](std::size_t process_id, const std::string& message) {
     if (process_id < waos::processes.size() && waos::processes[process_id] != nullptr) {
       auto proc = waos::processes[process_id];
+      try {
+        proc->fail_pending(std::make_exception_ptr(std::runtime_error(message)));
+      } catch(...) {
+      }
       proc->finalize();
       if (process_id < waos::processes.size()) {
         waos::processes[process_id] = nullptr;
       }
     }
+  };
+
+  monitor_channel->on_message<waos::process_killed_event>([drop_child](waos::process_killed_event &event) {
+    drop_child(event.process, "process killed");
   });
 
   monitor_channel->on_message<waos::process_buffer_event>([](waos::process_buffer_event&) {
   });
 
-  monitor_channel->on_message<waos::process_error_event>([](waos::process_error_event &event) {
-    auto process_id = event.process;
-
-    if (process_id < waos::processes.size() && waos::processes[process_id] != nullptr) {
-      auto proc = waos::processes[process_id];
-      proc->finalize();
-      if (process_id < waos::processes.size()) {
-        waos::processes[process_id] = nullptr;
-      }
-    }
+  monitor_channel->on_message<waos::process_error_event>([drop_child](waos::process_error_event &event) {
+    auto message = event.error.empty() ? std::string("process error") : event.error;
+    drop_child(event.process, message);
   });
 
   socket_handlers::register_socket_handler((std::uint32_t)base_socket_id::MONITOR, []() {

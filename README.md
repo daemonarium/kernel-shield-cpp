@@ -52,7 +52,8 @@ The host supplies the Wasm bytes and spawns them as process 1 with
 `@daemonarium/kernel`. Bind shield socket 1 to the kernel RPC socket.
 Socket 0 is the user API. A guest calls `spawn`, `bind`, and
 `request` on socket 0. The shield forwards the kernel calls on
-socket 1.
+socket 1. A child that dies mid-`request` rejects that call; the
+shield's own client toward the kernel does not use this guard.
 
 See [docs/examples.md](docs/examples.md).
 

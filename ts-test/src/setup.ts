@@ -4,7 +4,7 @@ import { join } from 'path'
 import { fileURLToPath } from 'url'
 import { dirname } from 'path'
 
-import { Kernel, ModuleProcess, LocalProcess, Direction, kernelApi } from '@daemonarium/kernel'
+import { Kernel, ModuleProcess, LocalProcess, Direction, kernelApi, watchRpcClient } from '@daemonarium/kernel'
 import {
   SocketRpcClient,
   SocketRpcServer,
@@ -69,8 +69,10 @@ export async function setupTestEnvironment(): Promise<TestContext> {
   }
   kernel.processes[1] = kernelShield
 
-  // Create LocalProcess mock (process ID 0)
+  // Create LocalProcess mock (process ID 0). Slot 0 stays this host client
+  // so watchRpcClient can monitor the shield.
   const mock = new LocalProcess(kernel, 0, 1000000)
+  kernel.processes[0] = mock
 
   // Socket options
   const socketOptions: SocketOptions = {
@@ -122,6 +124,8 @@ export async function setupTestEnvironment(): Promise<TestContext> {
     rpcRegistry,
     codecs
   )
+  mock.createSocket(4, socketOptions)
+  await watchRpcClient(kernel, mock.id, 4, kernelShield.id, rpcClient)
 
   // Create mock kernel RPC server on socket 1
   const kernelCalls: MockKernelCall[] = []

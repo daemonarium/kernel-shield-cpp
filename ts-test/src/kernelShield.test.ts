@@ -379,6 +379,78 @@ describe('Kernel Shield', () => {
     })
   })
 
+  describe('request fails when the child dies', () => {
+    async function rejectInFlight(error?: string) {
+      const methods = context.rpcRegistry.getMethods()
+      const registerProcess = methods.find(m => m.memberName === 'kernel_shield.register_process')
+      const requestMethod = methods.find(m => m.memberName === 'kernel_shield.request')
+      expect(registerProcess).to.be.not.undefined
+      expect(requestMethod).to.be.not.undefined
+      if (!registerProcess || !requestMethod) return
+
+      const child = await context.kernel.spawnLocal(1_000_000)
+      await context.rpcClient.call(registerProcess.methodId, child, 0, false)
+      const pending = context.rpcClient.call(
+        requestMethod.methodId,
+        child,
+        new Uint8Array([9, 9, 9])
+      )
+      const settled = pending.then(
+        () => ({ ok: true as const, error: undefined as unknown }),
+        (errorValue: unknown) => ({ ok: false as const, error: errorValue })
+      )
+      if (error === undefined) {
+        await context.kernel.kill(child)
+      } else {
+        await context.kernel.kill(child, error)
+      }
+      const result = await Promise.race([
+        settled,
+        new Promise<never>((_, reject) => {
+          setTimeout(() => reject(new Error('request hung after child death')), 2000)
+        }),
+      ])
+      expect(result.ok).to.equal(false)
+      expect(result.error).to.be.instanceOf(RpcException)
+      const rpcError = result.error as RpcException
+      expect(rpcError.typeName).to.equal('runtime_error')
+      if (error !== undefined) {
+        expect(rpcError.message).to.include(error)
+      } else {
+        expect(rpcError.message).to.include('process killed')
+      }
+
+      try {
+        await context.rpcClient.call(requestMethod.methodId, child, new Uint8Array([1]))
+        expect.fail('request after death should reject')
+      } catch (err) {
+        expect(err).to.be.instanceOf(RpcException)
+        expect((err as RpcException).message).to.include('Process not found')
+      }
+    }
+
+    it('rejects an in-flight request when the child errors', async () => {
+      await rejectInFlight('boom')
+    })
+
+    it('rejects an in-flight request when the child is killed', async () => {
+      await rejectInFlight()
+    })
+
+    it('still answers a live echo process', async () => {
+      const methods = context.rpcRegistry.getMethods()
+      const requestMethod = methods.find(m => m.memberName === 'kernel_shield.request')
+      expect(requestMethod).to.be.not.undefined
+      if (!requestMethod || spawnedProcessId === undefined) return
+      const response = await context.rpcClient.call(
+        requestMethod.methodId,
+        spawnedProcessId,
+        new Uint8Array([1, 2, 3, 4])
+      )
+      expect(response).to.be.not.undefined
+    })
+  })
+
   describe('Process Kill', () => {
     it('should handle kill request and cleanup process', async () => {
       const methods = context.rpcRegistry.getMethods()

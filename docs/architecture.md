@@ -105,7 +105,12 @@ only.
 
 `request(process_id, request)` sends bytes to that process's API
 socket and waits for the response. A missing process rejects the
-promise.
+promise. If the child dies while the call is in flight, the monitor
+handler calls `fail_pending` on that child's client and then
+`finalize`. The promise rejects with the error text, `process killed`,
+or `process error`. The next `request` is `Process not found`.
+Calls the shield makes into the kernel (`kernel_client`) are not
+guarded: the kernel is the callee.
 
 ## Sockets
 
@@ -141,7 +146,9 @@ For process id `N`:
 ### Events
 
 Socket 3 delivers `process_killed_event` and `process_error_event`.
-Both finalize the registry entry.
+The handler rejects the child's in-flight `request`, then finalizes
+the registry entry. `finalize` is idempotent because `kill` finalizes
+again after `kernel.kill`.
 
 ## Request context
 

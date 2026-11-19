@@ -62,7 +62,15 @@ namespace waos {
     co_return;
   }
 
+  void process::fail_pending(std::exception_ptr eptr) {
+    if(rpc_client_) {
+      rpc_client_->fail_pending(std::move(eptr));
+    }
+  }
+
   void process::finalize() {
+    if(finalized_) return;
+    finalized_ = true;
     socket_handlers::unregister_socket_handler(kernel_api_socket_id());
     socket_handlers::unregister_socket_handler(api_socket_id());
     socket_close(kernel_api_socket_id());
