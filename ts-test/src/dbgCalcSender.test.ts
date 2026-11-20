@@ -77,6 +77,8 @@ describe('dbg_calc_sender peer death', () => {
     ])
     expect(result.ok).to.equal(false)
     expect(String((result.error as Error).message)).to.include('boom')
-    expect(sender.isAlive).to.equal(true)
+    // rpc_error is committed before waos_fault. play() does not catch, so the
+    // sender is the process that failed and the host already has the exception.
+    expect(sender.isAlive).to.equal(false)
   })
 })
